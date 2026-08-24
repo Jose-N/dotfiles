@@ -40,13 +40,67 @@
 
 ;; If you use `org' and don't want your org files in the default location below,
 ;; change `org-directory'. It must be set before org loads!
-(setq org-directory "~/org/")
+(setq org-roam-directory "~/Documents/org-roam/")
+(setq org-roam-node-display-template (concat "${title:*} " (propertize "${tags:10}" 'face 'org-tag)))
+
+(setq org-hide-emphasis-markers t)
+(setq org-log-done 'time)
+
+(with-eval-after-load 'org (global-org-modern-mode))
+
+;; Load TODO's from Ticket tags roam notes to Org Agenda
+(defun my/org-roam-filter-by-tag (tag-name)
+  (lambda (node)
+    (member tag-name (org-roam-node-tags node))))
+
+(defun my/org-roam-list-notes-by-tag (tag-name)
+  (mapcar #'org-roam-node-file
+          (seq-filter
+           (my/org-roam-filter-by-tag tag-name)
+           (org-roam-node-list))))
+
+(defun my/org-roam-refresh-agenda-list ()
+  (interactive)
+  (setq org-agenda-files (my/org-roam-list-notes-by-tag "Ticket")))
+
+(setq org-roam-capture-templates
+      '(("w" "Work")
+        ("wn" "Note" plain
+        "%?"
+        :if-new (file+head "work/%<%Y%m%d%H%M%S>-${slug}.org"
+                            "#+title: ${title}\n")
+        :unnarrowed t)
+        ("wj" "JIRA" plain
+        "\n* JIRA Info\nTicket: %^{Ticket}\nSummary: %^{Summary}\nLink: %^{Link}\n\n* Tasks\n** TODO %?\n\n* Description:\n\n %^{Description}\n\n* Notes\n\n* Testing\n\n"
+        :if-new (file+head "work/%<%Y%m%d%H%M%S>-${slug}.org"
+                            "#+title: ${title}\n#+filetags: Ticket")
+        :unnarrowed t)
+        ("n" "Notes" plain
+        "%?"
+        :if-new (file+head "notes/%<%Y%m%d%H%M%S>-${slug}.org"
+                          "#+title: ${title}\n")
+        :unnarrowed t)
+        ("r" "References" plain
+        "%?"
+        :if-new (file+head "references/%<%Y%m%d%H%M%S>-${slug}.org"
+                          "#+title: ${title}\n")
+        :unnarrowed t)
+        ("e" "Essays" plain
+        "%?"
+        :if-new (file+head "essays/%<%Y%m%d%H%M%S>-${slug}.org"
+                          "#+title: ${title}\n")
+        :unnarrowed t)
+        ))
 
 ;; Set the image in the startup screen
 (setq fancy-splash-image "~/anime-bg/doom-splash-screen.png")
 ;; set transparency
 (set-frame-parameter (selected-frame) 'alpha '(85 85))
 (add-to-list 'default-frame-alist '(alpha 85 85))
+
+;; Folder to projectile to search for projects (recognized a project by it having a VCS file)
+;; Run M-x projectile-discover-projects-in-search-path after you update/add a new folder below
+(setq projectile-project-search-path '("~/Code/go.finxact.io/engineering/core/" "~/Code/go.finxact.io/engineering/" "~/Code/go.finxact.io/engineering/domain/" ))
 
 ;; Whenever you reconfigure a package, make sure to wrap your config in an
 ;; `with-eval-after-load' block, otherwise Doom's defaults may override your
@@ -78,3 +132,6 @@
 ;;
 ;; You can also try 'gd' (or 'C-c c d') to jump to their definition and see how
 ;; they are implemented.
+
+;; The following are specific configurations for using LLM's at my job
+(gptel-make-gh-copilot "Copilot")
