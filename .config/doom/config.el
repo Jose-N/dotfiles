@@ -99,8 +99,9 @@
 (add-to-list 'default-frame-alist '(alpha 85 85))
 
 ;; Folder to projectile to search for projects (recognized a project by it having a VCS file)
+;; Reload config after adding folder SPC h r r
 ;; Run M-x projectile-discover-projects-in-search-path after you update/add a new folder below
-(setq projectile-project-search-path '("~/Code/go.finxact.io/engineering/core/" "~/Code/go.finxact.io/engineering/" "~/Code/go.finxact.io/engineering/domain/" ))
+(setq projectile-project-search-path '("~/Code/go.finxact.io/engineering/core/" "~/Code/go.finxact.io/engineering/domain/" "~/Code/go.finxact.io/engineering/utils/" ))
 
 ;; Whenever you reconfigure a package, make sure to wrap your config in an
 ;; `with-eval-after-load' block, otherwise Doom's defaults may override your
