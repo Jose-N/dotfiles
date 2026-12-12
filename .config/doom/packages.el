@@ -54,3 +54,6 @@
 ;; (unpin! t)
 
 (package! tldr)
+(package! shell-maker)
+(package! acp)
+(package! agent-shell)
