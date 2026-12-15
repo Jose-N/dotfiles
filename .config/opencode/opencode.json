@@ -1,0 +1,23 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "update": "disable",
+  "websearch": { "provider": "searxng" },
+  "permissions": [
+    { "action": "websearch", "resource": "*", "effect": "allow" }
+  ],
+  "provider": {
+    "openwebui": {
+      "name": "llama-swap",
+      "npm": "@ai-sdk/openai-compatible",
+      "options": {
+        "baseURL": "http://192.168.1.243:8080/v1"
+      },
+      "models": {
+        "strata-qwen3.8-flash-next-iq3_s-128k": {}
+      }
+    }
+  },
+  "plugins": [
+    "@openchamber/opencode-search-providers"
+  ]
+}
