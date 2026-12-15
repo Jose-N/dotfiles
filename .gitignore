@@ -30,6 +30,8 @@ __pycache__/
 *.secret
 secrets/
 
-# Agent/session scratch data
+# Agent/session scratch data: lands inside stow packages through the
+# ~/.config symlinks, so match it at any depth
 .agent-shell/
 *.log
+service.json
