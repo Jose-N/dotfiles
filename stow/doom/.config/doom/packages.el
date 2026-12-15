@@ -53,18 +53,23 @@
 ;; ...Or *all* packages (NOT RECOMMENDED; will likely break things)
 ;; (unpin! t)
 
-(package! tldr)
-(package! shell-maker)
-(package! acp)
-(package! agent-shell)
+;; Full pinning: every package below is locked to the revision currently
+;; installed (straight repos HEADs, harvested 2026-12-15) so `doom sync`
+;; can't drift them and a new machine gets byte-identical code. To bump:
+;; edit the sha, or point at a form and `M-x doom/bump-package-at-point`,
+;; then `doom sync`.
+(package! tldr :pin "1b09d2032491d3904bd7ee9bf5ba7c7503db6593")
+(package! shell-maker :pin "6745635b4f5e62c3fe07a0f09b8dd4d92b79839d")
+(package! acp :pin "d88257acea098a4777366a42c177a27f0b2ca103")
+(package! agent-shell :pin "220d618d05ef123502224b6ead87f08afe2fbd2d")
 ;; agent-ui needs its bin/, skills/ and assets/ folders, not only its Lisp
 ;; files: keep them in the recipe's :files.
-(package! agent-ui
+(package! agent-ui :pin "04710296d20939363a297eb9cc039fd14ce16a12"
   :recipe (:host github :repo "smyrgeorge/agent-ui"
            :files (:defaults "bin" "skills" "assets")))
 ;; agent-shell-pet: the Codex-style animated companion for agent-shell
 ;; sessions. Keep its bundled "pets" and "renderers" folders: the native
 ;; macOS helper and the frame extractor work off them.
-(package! agent-shell-pet
+(package! agent-shell-pet :pin "1bbfcc373bc28d8b36c4c4cce9310bd562f901d2"
   :recipe (:host github :repo "lgmoneda/agent-shell-pet"
            :files ("*.el" "pets" "renderers")))
