@@ -1,0 +1,35 @@
+# macOS cruft
+.DS_Store
+._*
+.Spotlight-V100
+.Trashes
+
+# Emacs backups, auto-saves and lock files (this repo keeps a Doom config)
+*~
+\#*\#
+.#*
+/.#*
+auto-save-list
+custom.el
+
+# Editors and language caches
+.vscode/
+.idea/
+*.swp
+*.swo
+node_modules/
+__pycache__/
+
+# Secrets and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.secret
+secrets/
+
+# Agent/session scratch data
+.agent-shell/
+*.log
