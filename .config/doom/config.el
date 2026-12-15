@@ -243,3 +243,86 @@ note title, and creates a Link section and a Notes section."
 ;; by default upstream while the feature soaks (see agent-shell #981).
 (after! agent-shell
   (setq agent-shell-elicitation--experimental-feature-enabled t))
+
+;; agent-ui: a canvas (progress, steps, tables, questions...) under each
+;; agent-shell session's pane. Its bin/agent-ui CLI reaches Emacs through
+;; emacsclient, so a running Emacs server is required: start one, guarded
+;; in case a server is already up. agent-ui-mode ties the canvas, the
+;; agents' system prompt and its MCP tools to agent-shell sessions.
+(use-package! agent-ui
+  :after agent-shell
+  :config
+  (require 'server)
+  (unless (server-running-p) (server-start))
+  (agent-ui-mode +1))
+
+;; agent-shell-pet: a Codex-style animated buddy that subscribes to
+;; agent-shell events and floats a pixel pet in an always-on-top
+;; overlay near the session.
+;;
+;; Pet: shigure-ui, installed by hand under
+;; agent-shell-pet-user-pets-directory.  Its codex v2 spritesheet is
+;; 11 rows (1536x2288) but the package validates only the 9-row
+;; 1536x1872 atlas, so it was cropped with magick; the untouched
+;; sheet lives in the sibling orig/ folder.
+;;
+;; More pets: https://codex-pets.net/
+;;   - download: https://codex-pets.net/api/pets/<id>/download
+;;   - unpack under agent-shell-pet-user-pets-directory/<id>/
+;;   - v2 (11-row) sheets: crop to 1536x1872 with magick
+;;   - install by hand: the bundled `agent-shell-pet-install-from-codex-pets'
+;;     points at a stale API host
+;;
+;; Maintenance: if a resync or package reinstall wipes the Swift
+;; helper binary and the pet stops appearing, run
+;; M-x agent-shell-pet-macos-build-helper once to rebuild it.
+(use-package! agent-shell-pet
+  :after agent-shell
+  :config
+  (setq agent-shell-pet-id "shigure-ui"
+        ;; Native AppKit overlay: a borderless always-on-top window drawn
+        ;; by the Swift helper under renderers/macos/ (built with make in
+        ;; the straight build dir).  No Emacs redisplay at all, so no
+        ;; child-frame pose flash.
+        agent-shell-pet-renderer 'macos-native)
+  (global-agent-shell-pet-mode 1)
+  ;; The child-frame renderer erases its buffer and calls create-image
+  ;; every animation tick.  Emacs evicts cached images 0.3s after last
+  ;; use (`image-cache-eviction-delay'), slower than an animation lap,
+  ;; so each pose re-decodes its PNG during redisplay: the child frame
+  ;; clears to its background and the sprite lands a beat later, a
+  ;; visible flash.  Hand back the same image object per frame file:
+  ;; referenced images stay in the image cache, so redisplay only
+  ;; composites a decoded image.
+  (defvar my/agent-shell-pet--image-cache
+    (make-hash-table :test 'equal)
+    "Memoized image objects keyed by (FRAME-FILE WIDTH HEIGHT).")
+  (defun my/agent-shell-pet--cached-image (file width height)
+    (let ((key (list file width height)))
+      (or (gethash key my/agent-shell-pet--image-cache)
+          (puthash key (create-image file 'png nil
+                                     :width width :height height)
+                   my/agent-shell-pet--image-cache))))
+  (defun my/agent-shell-pet--smooth-set-frame (fn runtime frame-file)
+    "Repaint the child frame with cached image objects, avoiding the
+    flash of re-decoded PNGs.  Mirrors the original, speech bubble
+    included; FN is the original, unused."
+    (declare (ignore fn))
+    (when (frame-live-p (agent-shell-pet--runtime-child-frame runtime))
+      (agent-shell-pet--child-frame-show runtime))
+    (let ((size (agent-shell-pet--child-image-size)))
+      (with-current-buffer (agent-shell-pet--child-buffer runtime)
+        (let ((inhibit-read-only t))
+          (erase-buffer)
+          (when (agent-shell-pet--speech-bubble-visible-p runtime)
+            (let* ((text (or (agent-shell-pet--runtime-status-text runtime) ""))
+                   (width (max 1 (window-width (frame-root-window
+                                                (agent-shell-pet--runtime-child-frame
+                                                 runtime)))))
+                   (label (truncate-string-to-width text width nil nil "...")))
+              (insert (propertize label 'face 'agent-shell-pet-speech-bubble))
+              (insert "\n")))
+          (insert-image (my/agent-shell-pet--cached-image
+                         frame-file (car size) (cdr size)))))))
+  (advice-add 'agent-shell-pet--child-frame-set-frame
+              :around #'my/agent-shell-pet--smooth-set-frame))

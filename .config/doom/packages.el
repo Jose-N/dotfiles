@@ -57,3 +57,14 @@
 (package! shell-maker)
 (package! acp)
 (package! agent-shell)
+;; agent-ui needs its bin/, skills/ and assets/ folders, not only its Lisp
+;; files: keep them in the recipe's :files.
+(package! agent-ui
+  :recipe (:host github :repo "smyrgeorge/agent-ui"
+           :files (:defaults "bin" "skills" "assets")))
+;; agent-shell-pet: the Codex-style animated companion for agent-shell
+;; sessions. Keep its bundled "pets" and "renderers" folders: the native
+;; macOS helper and the frame extractor work off them.
+(package! agent-shell-pet
+  :recipe (:host github :repo "lgmoneda/agent-shell-pet"
+           :files ("*.el" "pets" "renderers")))
