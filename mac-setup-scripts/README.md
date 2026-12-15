@@ -8,7 +8,7 @@ covers the pieces in this directory.
 * `./homebrew/install-formulae.sh` — brew formulae/casks
 * `./homebrew/install-emacs.sh` — Emacs build dependencies
 * `./homebrew/install-1password.sh`, `install-raycast.sh`,
-  `install-zen.sh`, `install-nerd-front.sh` — apps and fonts
+  `install-zen.sh`, `install-nerd-font.sh` — apps and fonts
 * (clone the repo, run `../mac-setup-scripts/transfer-configs.sh`,
   then `mise install` — see top-level README)
 * `./setup-langs.sh` — language-server tooling

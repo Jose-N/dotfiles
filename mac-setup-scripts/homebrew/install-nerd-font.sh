@@ -1,5 +1,5 @@
 #!/usr/bin/env zsh
 
-# Install the Nerd Font from Hack Front
+# Install the Hack Nerd Font
 figlet "Installing Nerd Font" | lolcat
 brew install --cask font-hack-nerd-font
