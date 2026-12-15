@@ -1,26 +1,30 @@
 [hooks]
 # agent-ui finds MathJax in the node_modules beside its node binary; for a mise
 # shim that means <data dir>/lib/node_modules, so link it to the copy mise
-# installs. The target follows `latest`, and the hook puts the link back after
-# any install: `mise upgrade` needs nothing else.
-postinstall = "mkdir -p ~/.local/share/mise/lib && ln -sfn ~/.local/share/mise/installs/npm-mathjax-full/latest/lib/node_modules ~/.local/share/mise/lib/node_modules"
+# installs. The path names the pinned mathjax-full version below: when you
+# bump mathjax-full, bump this path with it. The hook re-creates the link
+# after any install.
+postinstall = "mkdir -p ~/.local/share/mise/lib && ln -sfn ~/.local/share/mise/installs/npm-mathjax-full/3.2.1/lib/node_modules ~/.local/share/mise/lib/node_modules"
 
 [tools]
-node = "latest"
-python = "latest"
-terraform = "latest"
-pipx = "latest"
+# Full pinning (2026-12-15): every version is the one currently installed and
+# verified, so `mise install` reproduces this machine. Bump deliberately with
+# `mise use -g <tool>@<new>` (edits this file) and commit the diff.
+node = "26.15.0"
+python = "3.15.3"
+terraform = "1.17.3"
+pipx = "1.21.4"
 tmux = "3.6a"
 go = "1.27.3"
-"go:golang.org/x/tools/gopls" = "latest"
-"go:golang.org/x/tools/cmd/goimports" = "latest"
+"go:golang.org/x/tools/gopls" = "0.25.0"
+"go:golang.org/x/tools/cmd/goimports" = "0.54.0"
 golangci-lint =  "2.16.0"
-pandoc = "latest"
+pandoc = "3.14"
 # agent-ui's two optional renderers: mmdc draws mermaid components, and
 # mathjax-full typesets its formulas. puppeteer's postinstall fetches the
 # Chromium mmdc drives, so its build script is allowed.
-"npm:@mermaid-js/mermaid-cli" = { version = "latest", allow_builds = ["puppeteer"] }
-"npm:mathjax-full" = "latest"
+"npm:@mermaid-js/mermaid-cli" = { version = "12.2.0", allow_builds = ["puppeteer"] }
+"npm:mathjax-full" = "3.2.1"
 
 # Only npm: tools are affected, which is the two above. Their installer is the
 # npm CLI: mise's embedded aube refused mermaid-cli over a trust downgrade
