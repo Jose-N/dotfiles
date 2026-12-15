@@ -1,4 +1,5 @@
 #!/usr/bin/env zsh
+set -euo pipefail
 
 figlet "Setting up Golang" | lolcat
 go install golang.org/x/tools/gopls@v0.20.0

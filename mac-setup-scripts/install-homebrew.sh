@@ -1,4 +1,5 @@
 #!/usr/bin/env zsh
+set -euo pipefail
 
 # Install homebrew if needed
 if command -v brew &>/dev/null; then
