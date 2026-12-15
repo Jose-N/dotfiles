@@ -1,12 +1,29 @@
+[hooks]
+# agent-ui finds MathJax in the node_modules beside its node binary; for a mise
+# shim that means <data dir>/lib/node_modules, so link it to the copy mise
+# installs. The target follows `latest`, and the hook puts the link back after
+# any install: `mise upgrade` needs nothing else.
+postinstall = "mkdir -p ~/.local/share/mise/lib && ln -sfn ~/.local/share/mise/installs/npm-mathjax-full/latest/lib/node_modules ~/.local/share/mise/lib/node_modules"
+
 [tools]
 node = "latest"
 python = "latest"
 terraform = "latest"
-ansible = "latest"
 pipx = "latest"
 tmux = "3.6a"
 go = "1.27.3"
 "go:golang.org/x/tools/gopls" = "latest"
 "go:golang.org/x/tools/cmd/goimports" = "latest"
-golangci-lint =  "latest"
+golangci-lint =  "2.16.0"
 pandoc = "latest"
+# agent-ui's two optional renderers: mmdc draws mermaid components, and
+# mathjax-full typesets its formulas. puppeteer's postinstall fetches the
+# Chromium mmdc drives, so its build script is allowed.
+"npm:@mermaid-js/mermaid-cli" = { version = "latest", allow_builds = ["puppeteer"] }
+"npm:mathjax-full" = "latest"
+
+# Only npm: tools are affected, which is the two above. Their installer is the
+# npm CLI: mise's embedded aube refused mermaid-cli over a trust downgrade
+# (chromium-bidi 157.x ships no provenance, 10.4.0 did).
+[settings]
+npm.package_manager = "npm"
