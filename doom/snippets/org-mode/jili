@@ -1,6 +1,0 @@
-# -*- mode: snippet -*-
-# name: Jira Link
-# key: jili
-# expand-env: ((yas-indent-line 'fixed))
-# --
-[[https://finxact.atlassian.net/browse/${1:jira_ticket}][$1] $0]
