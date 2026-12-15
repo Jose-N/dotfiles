@@ -1,6 +1,8 @@
 #!/usr/bin/env zsh
+set -euo pipefail
 
-bg=$(find $HOME/anime-bg -mindepth 1 -maxdepth 1 -type f | fzf)
+# fzf exits non-zero when the user aborts (Esc); treat that as "no change"
+bg=$(find "$HOME/anime-bg" -mindepth 1 -maxdepth 1 -type f | fzf) || true
 if [[ -z "$bg" ]]; then
   exit 0
 fi
