@@ -234,3 +234,12 @@ note title, and creates a Link section and a Notes section."
       :map (go-mode-map go-ts-mode-map)
       :localleader
       :desc "Go mod tidy" "t" #'my/go-mod-tidy)
+
+;; agent-shell: advertise the ACP `elicitation.form' client capability.
+;; Without it OpenCode never sends its in-band asks over ACP, so they are
+;; auto-cancelled: the `question' tool reports "couldn't be shown to the
+;; user in this client" and websearch dies with "Web search cancelled".
+;; agent-shell has the form renderer already; this internal flag is off
+;; by default upstream while the feature soaks (see agent-shell #981).
+(after! agent-shell
+  (setq agent-shell-elicitation--experimental-feature-enabled t))
