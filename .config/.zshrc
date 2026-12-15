@@ -8,3 +8,6 @@ export PATH="$HOME/.config/scripts:$PATH"
 export PATH="$HOME/.config/emacs/bin:$PATH"
 
 eval "$(mise activate zsh)"
+
+# opencode
+export PATH=/Users/darkfleet/.opencode/bin:$PATH
