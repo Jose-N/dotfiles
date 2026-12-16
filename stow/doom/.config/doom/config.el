@@ -114,7 +114,13 @@ note title, and creates a Link section and a Notes section."
 (defun my/change-bg ()
   "Pick a wallpaper and apply it via scripts/change-bg.sh."
   (interactive)
-  (let ((cands (my/wallpaper-candidates)))
+  ;; consult previews files over 1MiB (the default
+  ;; `consult-preview-partial-size') by reading only their first chunk,
+  ;; which it then rejects as "No preview of binary file". Wallpapers
+  ;; are mostly larger than that, so open them in full and let
+  ;; image-mode render them.
+  (let ((consult-preview-partial-size most-positive-fixnum)
+        (cands (my/wallpaper-candidates)))
     (unless cands
       (user-error "No wallpapers in %s"
                   (expand-file-name (or (getenv "CHANGE_BG_DIR") "~/anime-bg"))))
