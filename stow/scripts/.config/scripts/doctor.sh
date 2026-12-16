@@ -23,9 +23,10 @@ typeset -A hint=(
   swiftc "xcode-select --install (agent-shell-pet mac renderer helper)"
   mmdc   "mise install (agent-ui mermaid renderer)"
   fzf    "brew install fzf (scripts/change-bg.sh)"
+  chafa  "brew install chafa (scripts/change-bg.sh preview)"
 )
 required=(git brew stow mise make magick unzip doom)
-optional=(swiftc mmdc fzf)
+optional=(swiftc mmdc fzf chafa)
 
 failures=0
 

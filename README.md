@@ -74,3 +74,21 @@ agent-shell-pet extras: the Codex-pet install workaround is documented in
 the header comment of `stow/doom/.config/doom/config.el`; after a Doom
 reinstall rebuild the macOS renderer helper with
 `M-x agent-shell-pet-macos-build-helper` (needs `swiftc`).
+
+## change-bg.sh (macOS and Omarchy)
+
+`scripts/change-bg.sh` picks a wallpaper from `~/anime-bg` (override with
+`CHANGE_BG_DIR`) with an fzf image preview. On macOS it sets the desktop
+picture on every display; on Omarchy it runs `aether --generate`, which
+extracts a palette from the chosen image and retints the whole system
+(bar, terminals, neovim, browsers, lock screen).
+
+The same stow works on the Omarchy machine; install its deps there:
+
+```sh
+yay -S aether        # theme generation (needs Omarchy 4.5+)
+sudo pacman -S chafa fzf   # fzf preview + picker
+```
+
+Keep `~/anime-bg` in sync there (rsync or a clone of your image collection).
+
