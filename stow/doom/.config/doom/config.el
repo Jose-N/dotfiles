@@ -97,6 +97,38 @@ note title, and creates a Link section and a Notes section."
 
 ;; Set the image in the startup screen
 (setq fancy-splash-image "~/anime-bg/doom-splash-screen.png")
+
+;; Wallpaper picker: vertico/consult list with full-resolution image
+;; previews; applying goes through scripts/change-bg.sh, which on macOS
+;; sets the desktop picture and on Omarchy retints the system via aether.
+(defun my/wallpaper-candidates ()
+  "Image files in the wallpaper dir (CHANGE_BG_DIR, default ~/anime-bg)."
+  (let ((dir (expand-file-name (or (getenv "CHANGE_BG_DIR") "~/anime-bg"))))
+    (when (file-directory-p dir)
+      (seq-filter (lambda (f)
+                    (and (file-regular-p f)
+                         (member (downcase (file-name-extension f))
+                                 '("png" "jpg" "jpeg" "webp"))))
+                  (directory-files dir t nil t)))))
+
+(defun my/change-bg ()
+  "Pick a wallpaper and apply it via scripts/change-bg.sh."
+  (interactive)
+  (let ((cands (my/wallpaper-candidates)))
+    (unless cands
+      (user-error "No wallpapers in %s"
+                  (expand-file-name (or (getenv "CHANGE_BG_DIR") "~/anime-bg"))))
+    (when-let* ((bg (consult--read cands
+                       :prompt "wallpaper: "
+                       :sort t
+                       :require-match t
+                       :state (consult--file-preview))))
+      (with-temp-buffer
+        (if (zerop (process-file (expand-file-name "~/.config/scripts/change-bg.sh")
+                                 nil t nil bg))
+            (message "%s" (string-trim (buffer-string)))
+          (user-error "change-bg failed: %s" (string-trim (buffer-string))))))))
+
 ;; set transparency
 (set-frame-parameter (selected-frame) 'alpha '(85 85))
 (add-to-list 'default-frame-alist '(alpha 85 85))

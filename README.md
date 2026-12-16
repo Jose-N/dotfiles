@@ -81,7 +81,11 @@ reinstall rebuild the macOS renderer helper with
 `CHANGE_BG_DIR`) with an fzf image preview. On macOS it sets the desktop
 picture on every display; on Omarchy it runs `aether --generate`, which
 extracts a palette from the chosen image and retints the whole system
-(bar, terminals, neovim, browsers, lock screen).
+(bar, terminals, neovim, browsers, lock screen). Passing a path applies
+it without the picker: `change-bg.sh ~/anime-bg/foo.png`.
+
+In Doom Emacs, `M-x my/change-bg` (defined in `config.el`) is the same
+flow with vertico/consult and full-resolution image previews.
 
 The same stow works on the Omarchy machine; install its deps there:
 
