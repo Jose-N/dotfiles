@@ -318,27 +318,64 @@ note title, and creates a Link section and a Notes section."
 ;;   - install by hand: the bundled `agent-shell-pet-install-from-codex-pets'
 ;;     points at a stale API host
 ;;
-;; Maintenance (macOS only): if a resync or package reinstall wipes
-;; the Swift helper binary and the pet stops appearing, run
-;; M-x agent-shell-pet-macos-build-helper once to rebuild it.
+;; Maintenance:
+;;   - macOS: if a resync or package reinstall wipes the Swift helper
+;;     binary and the pet stops appearing, run
+;;     M-x agent-shell-pet-macos-build-helper once to rebuild it.
+;;   - Omarchy/Linux: rebuild the pet-overlay helper with
+;;         make -C ~/dotfiles/stow/pets/.config/agent-shell-pet/renderer
+;;         stow -d ~/dotfiles/stow -R pets
+;;     then restart Emacs; without the binary, config.el below falls
+;;     back to the child-frame renderer on purpose.
 (use-package! agent-shell-pet
   :after agent-shell
   :config
+  (defvar my/agent-shell-pet-linux-helper
+    (expand-file-name "~/.config/agent-shell-pet/renderer/pet-overlay")
+    "Qt Quick helper (pets stow package) rendering the pet natively
+on GNU/Linux in a wlr-layer-shell surface.  It speaks the same NDJSON
+protocol as the package's macOS helper, so the whole `macos-native'
+renderer path works unchanged on Linux once this is pointed at it.")
+  (unless (eq system-type 'darwin)
+    (setq agent-shell-pet-macos-helper-path my/agent-shell-pet-linux-helper))
+  ;; The package's native spawner refuses to run off macOS to protect
+  ;; its Swift binary, but the protocol and payload code beside it are
+  ;; OS-neutral.  Re-implement just that `make-process' call without
+  ;; the guard so pet-overlay gets launched like the Swift helper.
+  (defun my/agent-shell-pet--linux-ensure-helper (fn runtime)
+    "Call FN, but run the native-helper spawn on GNU/Linux too.
+FN is `agent-shell-pet--macos-ensure-process'; its Darwin guard is
+the only non-OS-neutral part, so locally rebind `system-type' and
+let the compiled original spawn against
+`agent-shell-pet-macos-helper-path' (redirected above).  Rebinding
+is required because config.el runs interpreted, and interpreted
+`setf' cannot reach the inlined setters of the compiled runtime
+struct."
+    (if (eq system-type 'darwin)
+        (funcall fn runtime)
+      (let ((system-type 'darwin))
+        (funcall fn runtime))))
+  (advice-add 'agent-shell-pet--macos-ensure-process
+              :around #'my/agent-shell-pet--linux-ensure-helper)
   (setq agent-shell-pet-user-pets-directory
         (expand-file-name "~/.config/agent-shell-pet/pets/")
         agent-shell-pet-id "shigure-ui"
-        ;; The renderer is OS-dependent: `macos-native' errors out on
-        ;; anything but Darwin ("only works on macOS"), and
-        ;; `child-frame' is the package's only portable backend.
+        ;; The renderer is platform-dependent:
         ;;
-        ;; macOS: native AppKit overlay, a borderless always-on-top
-        ;; window drawn by the Swift helper under renderers/macos/
-        ;; (built with make in the straight build dir).  No Emacs
-        ;; redisplay at all, so no child-frame pose flash.
-        ;; Omarchy/Linux: the Emacs child-frame renderer, made
-        ;; flash-free by the image-cache advice below.
+        ;; macOS: `macos-native' -- native AppKit overlay drawn by the
+        ;; Swift helper under renderers/macos/ (built with make in the
+        ;; straight build dir).  No Emacs redisplay, no pose flash.
+        ;; Omarchy/Linux: also `macos-native', but pointed at the
+        ;; pet-overlay helper (renderer/ in the `pets' stow package),
+        ;; a transparent wlr-layer-shell surface Hyprland composites.
+        ;; Fallback while the helper is unbuilt: `child-frame', kept
+        ;; as flash-free as an in-Emacs renderer can be by the
+        ;; image-cache advice below.
         agent-shell-pet-renderer
-        (if (eq system-type 'darwin) 'macos-native 'child-frame))
+        (cond
+         ((eq system-type 'darwin) 'macos-native)
+         ((file-executable-p my/agent-shell-pet-linux-helper) 'macos-native)
+         (t 'child-frame)))
   (global-agent-shell-pet-mode 1)
   ;; The child-frame renderer erases its buffer and calls create-image
   ;; every animation tick.  Emacs evicts cached images 0.3s after last
