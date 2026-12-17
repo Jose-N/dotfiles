@@ -21,12 +21,13 @@ typeset -A hint=(
   unzip  "brew install unzip (normally a system tool)"
   doom   "git clone --depth 1 https://github.com/doomemacs/doomemacs ~/.config/emacs"
   swiftc "xcode-select --install (agent-shell-pet mac renderer helper)"
+  qmake6 "omarchy-pkg-add base-devel qt6-base qt6-declarative (pet-overlay linux renderer helper)"
   mmdc   "mise install (agent-ui mermaid renderer)"
   fzf    "brew install fzf (scripts/change-bg.sh)"
   chafa  "brew install chafa (scripts/change-bg.sh preview)"
 )
 required=(git brew stow mise make magick unzip doom)
-optional=(swiftc mmdc fzf chafa)
+optional=(swiftc qmake6 mmdc fzf chafa)
 
 failures=0
 
@@ -64,6 +65,19 @@ for target pkg in "${(@kv)link}"; do
     failures=$((failures + 1))
   fi
 done
+
+# The pets package ships the Linux renderer helper's sources; the binary
+# is built, not stowed content, so call out it being unbuilt (config.el
+# then falls back to the child-frame renderer).
+helper="$HOME/.config/agent-shell-pet/renderer/pet-overlay"
+echo "pet renderer:"
+if [[ -x "$helper" ]]; then
+  echo "  ok    $helper"
+elif [[ "$(uname)" == "Darwin" ]]; then
+  echo "  -n/a  macOS uses the Swift helper inside agent-shell-pet"
+else
+  echo "  -opt  $helper not built -> make -C $repo_dir/stow/pets/.config/agent-shell-pet/renderer && stow -d $repo_dir/stow -R pets"
+fi
 
 if (( failures )); then
   echo "$failures problem(s)"
