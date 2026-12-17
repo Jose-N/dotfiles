@@ -142,7 +142,7 @@ note title, and creates a Link section and a Notes section."
 ;; Folder to projectile to search for projects (recognized a project by it having a VCS file)
 ;; Reload config after adding folder SPC h r r
 ;; Run M-x projectile-discover-projects-in-search-path after you update/add a new folder below
-(setq projectile-project-search-path '("~/Code/" ))
+(setq projectile-project-search-path '("~/Code/" "~/dotfiles/" ))
 
 ;; Whenever you reconfigure a package, make sure to wrap your config in an
 ;; `with-eval-after-load' block, otherwise Doom's defaults may override your
@@ -318,8 +318,8 @@ note title, and creates a Link section and a Notes section."
 ;;   - install by hand: the bundled `agent-shell-pet-install-from-codex-pets'
 ;;     points at a stale API host
 ;;
-;; Maintenance: if a resync or package reinstall wipes the Swift
-;; helper binary and the pet stops appearing, run
+;; Maintenance (macOS only): if a resync or package reinstall wipes
+;; the Swift helper binary and the pet stops appearing, run
 ;; M-x agent-shell-pet-macos-build-helper once to rebuild it.
 (use-package! agent-shell-pet
   :after agent-shell
@@ -327,11 +327,18 @@ note title, and creates a Link section and a Notes section."
   (setq agent-shell-pet-user-pets-directory
         (expand-file-name "~/.config/agent-shell-pet/pets/")
         agent-shell-pet-id "shigure-ui"
-        ;; Native AppKit overlay: a borderless always-on-top window drawn
-        ;; by the Swift helper under renderers/macos/ (built with make in
-        ;; the straight build dir).  No Emacs redisplay at all, so no
-        ;; child-frame pose flash.
-        agent-shell-pet-renderer 'macos-native)
+        ;; The renderer is OS-dependent: `macos-native' errors out on
+        ;; anything but Darwin ("only works on macOS"), and
+        ;; `child-frame' is the package's only portable backend.
+        ;;
+        ;; macOS: native AppKit overlay, a borderless always-on-top
+        ;; window drawn by the Swift helper under renderers/macos/
+        ;; (built with make in the straight build dir).  No Emacs
+        ;; redisplay at all, so no child-frame pose flash.
+        ;; Omarchy/Linux: the Emacs child-frame renderer, made
+        ;; flash-free by the image-cache advice below.
+        agent-shell-pet-renderer
+        (if (eq system-type 'darwin) 'macos-native 'child-frame))
   (global-agent-shell-pet-mode 1)
   ;; The child-frame renderer erases its buffer and calls create-image
   ;; every animation tick.  Emacs evicts cached images 0.3s after last
