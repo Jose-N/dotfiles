@@ -48,6 +48,7 @@ typeset -A link=(
   ["$HOME/.config/mise"]="stow/mise/.config/mise"
   ["$HOME/.config/opencode"]="stow/opencode/.config/opencode"
   ["$HOME/.config/scripts"]="stow/scripts/.config/scripts"
+  ["$HOME/.config/agent-shell-pet"]="stow/pets/.config/agent-shell-pet"
   ["$HOME/.zshrc"]="stow/zsh/.zshrc"
 )
 

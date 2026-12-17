@@ -1,0 +1,8 @@
+{
+  "id": "shigure-ui",
+  "displayName": "Shigure Ui",
+  "description": "A cheerful chibi companion who greets you with her car-edit dance.",
+  "spritesheetPath": "spritesheet.webp",
+  "spriteVersionNumber": 2,
+  "kind": "person"
+}

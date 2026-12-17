@@ -298,11 +298,18 @@ note title, and creates a Link section and a Notes section."
 ;; agent-shell events and floats a pixel pet in an always-on-top
 ;; overlay near the session.
 ;;
-;; Pet: shigure-ui, installed by hand under
-;; agent-shell-pet-user-pets-directory.  Its codex v2 spritesheet is
-;; 11 rows (1536x2288) but the package validates only the 9-row
-;; 1536x1872 atlas, so it was cropped with magick; the untouched
-;; sheet lives in the sibling orig/ folder.
+;; The pet folder (shigure-ui) is stowed by this repo: the `pets`
+;; package links stow/pets/.config/agent-shell-pet/pets into HOME, and
+;; agent-shell-pet-user-pets-directory below points at it.  That is
+;; not cosmetic: Doom rebinds user-emacs-directory to the profile's
+;; cache dir (lisp/doom.el "HACK"), so the package default would park
+;; the pet under ~/.config/emacs/.local/cache where doom clean or a
+;; reinstall may wipe it.
+;;
+;; Pet: shigure-ui, whose codex v2 spritesheet is 11 rows
+;; (1536x2288) but the package validates only the 9-row 1536x1872
+;; atlas, so it was cropped with magick; the untouched sheet lives in
+;; the sibling orig/ folder.
 ;;
 ;; More pets: https://codex-pets.net/
 ;;   - download: https://codex-pets.net/api/pets/<id>/download
@@ -317,7 +324,9 @@ note title, and creates a Link section and a Notes section."
 (use-package! agent-shell-pet
   :after agent-shell
   :config
-  (setq agent-shell-pet-id "shigure-ui"
+  (setq agent-shell-pet-user-pets-directory
+        (expand-file-name "~/.config/agent-shell-pet/pets/")
+        agent-shell-pet-id "shigure-ui"
         ;; Native AppKit overlay: a borderless always-on-top window drawn
         ;; by the Swift helper under renderers/macos/ (built with make in
         ;; the straight build dir).  No Emacs redisplay at all, so no

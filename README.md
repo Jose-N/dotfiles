@@ -11,6 +11,7 @@ stow/                  one dir per package; each mirrors what it links into HOME
   doom/.config/doom            Doom Emacs config      ->  ~/.config/doom
   mise/.config/mise            mise tool versions     ->  ~/.config/mise
   opencode/.config/opencode    OpenCode config        ->  ~/.config/opencode
+  pets/.config/agent-shell-pet agent-shell pet assets ->  ~/.config/agent-shell-pet
   scripts/.config/scripts      small scripts (on PATH)->  ~/.config/scripts
   zsh/.zshrc                   zsh config             ->  ~/.zshrc
 mac-setup-scripts/     one-shot bootstrap installers (homebrew, apps, langs)
@@ -70,10 +71,13 @@ cd ~/dotfiles && git add stow/starship && git commit            # overwrites
 9. `mac-setup-scripts/setup-langs.sh`
 10. `doctor.sh` (in ~/.config/scripts, on PATH) — verifies steps 1–9
 
-agent-shell-pet extras: the Codex-pet install workaround is documented in
-the header comment of `stow/doom/.config/doom/config.el`; after a Doom
-reinstall rebuild the macOS renderer helper with
-`M-x agent-shell-pet-macos-build-helper` (needs `swiftc`).
+agent-shell-pet extras: the pet itself is the `pets` stow package
+(~/.config/agent-shell-pet/pets; the Doom config pins the package's
+pets directory there so `doom clean`/cache wipes can't lose it). The
+Codex-pet install workaround is documented in the header comment of
+`stow/doom/.config/doom/config.el`; after a Doom reinstall rebuild the
+macOS renderer helper with `M-x agent-shell-pet-macos-build-helper`
+(needs `swiftc`).
 
 ## change-bg.sh (macOS and Omarchy)
 
