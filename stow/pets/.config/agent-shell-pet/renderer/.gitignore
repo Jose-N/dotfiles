@@ -1,0 +1,4 @@
+# stow skips these (see the package's own ignore file); they are rebuilt
+# with `make` in the renderer directory.
+build/
+pet-overlay

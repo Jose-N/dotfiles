@@ -1,0 +1,3 @@
+# Keep qmake's scratch directory out of HOME; sources and the built
+# pet-overlay binary are what should land under ~/.config.
+^build$
