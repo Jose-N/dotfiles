@@ -48,10 +48,17 @@
 
 (with-eval-after-load 'org (global-org-modern-mode))
 
-;; Load TODO's from Ticket tags roam notes to Org Agenda
+;; org-roam organizes by tag + links, not folders, so notes are captured flat
+;; into `org-roam-directory' and categorized with lowercase filetags. Tags are
+;; case-sensitive in Org, so keep them lowercase; the agenda filter below folds
+;; case anyway, so a stray capital still matches.
+(setq my/org-roam-agenda-tag "ticket")
+
+;; Load TODOs from tags-tagged roam notes into the Org Agenda (case-insensitive).
 (defun my/org-roam-filter-by-tag (tag-name)
-  (lambda (node)
-    (member tag-name (org-roam-node-tags node))))
+  (let ((tag (downcase tag-name)))
+    (lambda (node)
+      (member tag (mapcar #'downcase (org-roam-node-tags node))))))
 
 (defun my/org-roam-list-notes-by-tag (tag-name)
   (mapcar #'org-roam-node-file
@@ -61,20 +68,46 @@
 
 (defun my/org-roam-refresh-agenda-list ()
   (interactive)
-  (setq org-agenda-files (my/org-roam-list-notes-by-tag "Ticket")))
+  (setq org-agenda-files (my/org-roam-list-notes-by-tag my/org-roam-agenda-tag)))
 
+;; Populate `org-agenda-files' from tagged roam notes once org-roam loads.
+(with-eval-after-load 'org-roam
+  (my/org-roam-refresh-agenda-list))
+
+;; Capture templates: flat files, distinguished by tag (not folder).
+;;   n -> note,  r -> reference
 (setq org-roam-capture-templates
-      '(("n" "Notes" plain
+      '(("n" "note" plain
         "%?"
-        :if-new (file+head "notes/%<%Y%m%d%H%M%S>-${slug}.org"
-                          "#+title: ${title}\n")
+        :if-new (file+head "%<%Y%m%d%H%M%S>-${slug}.org"
+                          "#+title: ${title}\n#+filetags: note\n")
         :unnarrowed t)
-        ("n" "References" plain
+        ("r" "reference" plain
         "%?"
-        :if-new (file+head "references/%<%Y%m%d%H%M%S>-${slug}.org"
-                          "#+title: ${title}\n")
+        :if-new (file+head "%<%Y%m%d%H%M%S>-${slug}.org"
+                          "#+title: ${title}\n#+filetags: reference\n")
         :unnarrowed t)
-        ))
+        ;; Plan: a plan from a local-model conversation, not tied to a repo.
+        ("p" "plan" plain
+        "* Goal\n%?\n\n* Steps\n\n\n* Notes\n"
+        :if-new (file+head "%<%Y%m%d%H%M%S>-${slug}.org"
+                          "#+title: ${title}\n#+filetags: plan\n")
+        :unnarrowed t)
+        ;; Blog post: tag `blog' + a status tag (`draft' writing, `ready' complete).
+        ("b" "blog" plain
+        "* Summary\n\n* Draft\n%?\n\n* Publish\n- [ ] ready to publish\n"
+        :if-new (file+head "%<%Y%m%d%H%M%S>-${slug}.org"
+                          "#+title: ${title}\n#+filetags: blog draft\n")
+        :unnarrowed t)))
+
+;; Dailies: a dated journal file (in journal/ under org-roam-directory) that
+;; acts as a scratchpad to capture thoughts, then refine into atomic notes.
+(setq org-roam-dailies-directory "journal/")
+(setq org-roam-dailies-capture-templates
+      '(("d" "default" entry
+         "* %?"
+         :if-new (file+head "%<%Y-%m-%d>.org"
+                           "#+title: %<%Y-%m-%d>\n"))))
 
 (defun my/org-roam-capture-jira (url)
   "Create an org-roam note for a Jira ticket from its URL.
@@ -87,13 +120,68 @@ note title, and creates a Link section and a Notes section."
          (body (format "* Link\n\n%s\n\n* Notes\n\n" url)))
     (org-roam-capture- :node (org-roam-node-create :title ticket)
                         :templates `(("j" "JIRA" plain ,body
-                                      :if-new (file+head "work/%<%Y%m%d%H%M%S>-${slug}.org"
-                                                          "#+title: ${title}\n#+filetags: Ticket")
+                                      :if-new (file+head "%<%Y%m%d%H%M%S>-${slug}.org"
+                                                          "#+title: ${title}\n#+filetags: ticket\n")
                                       :unnarrowed t)))))
+
+;; Blog post status. A blog note carries a `blog' tag plus exactly one status
+;; tag: `draft' (still writing) or `ready' (complete, ready to publish).
+(defun my/org-roam-set-blog-status (status)
+  "Set STATUS (`draft' or `ready') on the current blog post's filetags."
+  (interactive
+   (list (completing-read "Blog status: " '("draft" "ready") nil t "ready")))
+  (unless (derived-mode-p 'org-mode)
+    (user-error "Not in an org buffer"))
+  (save-excursion
+    (save-restriction
+      (widen)
+      (goto-char (point-min))
+      (let ((case-fold-search t))
+        (if (re-search-forward "^[ \t]*#\\+filetags:[ \t]*\\(.*\\)$" nil t)
+            (let* ((tags (delete-dups
+                          (seq-remove (lambda (t_) (member t_ '("draft" "ready")))
+                                      (split-string (match-string 1)))))
+                   (tags (append tags (list status))))
+              (replace-match (concat "#+filetags: " (mapconcat #'identity tags " ")) t t))
+          (goto-char (point-min))
+          (if (re-search-forward "^[ \t]*#\\+title:.*$" nil t)
+              (end-of-line)
+            (goto-char (point-min)))
+          (insert "\n#+filetags: blog " status)))))
+  (when (and (fboundp 'org-roam-db-update-file) (buffer-file-name))
+    (org-roam-db-update-file (buffer-file-name)))
+  (message "Blog post marked %s" status))
+
+;; Reference blog posts by status through the Vertico completion UI.
+(defun my/org-roam-blog-find (&optional status)
+  "Open a blog post, filtered by STATUS (draft, ready, or all)."
+  (interactive
+   (list (completing-read "Filter: " '("draft" "ready" "all") nil t "all")))
+  (let* ((nodes (seq-filter
+                 (lambda (node)
+                   (let ((ts (mapcar #'downcase (org-roam-node-tags node))))
+                     (and (member "blog" ts)
+                          (or (equal status "all") (member status ts)))))
+                 (org-roam-node-list)))
+         (alist (mapcar
+                 (lambda (n)
+                   (cons (format "%s  [%s]"
+                                 (org-roam-node-title n)
+                                 (or (car (seq-intersection (org-roam-node-tags n)
+                                                            '("draft" "ready")))
+                                     "unset"))
+                         n))
+                 nodes)))
+    (if (null nodes)
+        (message "No %s blog posts" status)
+      (let ((sel (completing-read "Blog post: " alist nil t)))
+        (org-roam-node-open (cdr (assoc sel alist)))))))
 
 ;; Bind to SPC n r j
 (map! :leader
-      :desc "Jira capture from URL" "n r j" #'my/org-roam-capture-jira)
+      :desc "Jira capture from URL" "n r j" #'my/org-roam-capture-jira
+      :desc "Find blog post"        "n r b" #'my/org-roam-blog-find
+      :desc "Set blog status"       "n r s" #'my/org-roam-set-blog-status)
 
 ;; Set the image in the startup screen
 (setq fancy-splash-image "~/anime-bg/doom-splash-screen.png")
