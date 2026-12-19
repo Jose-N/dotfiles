@@ -42,6 +42,10 @@
 (setq org-directory "~/Documents/org-roam/")
 (setq org-roam-directory "~/Documents/org-roam/")
 (setq org-roam-node-display-template (concat "${title:*} " (propertize "${tags:10}" 'face 'org-tag)))
+;; Org-id's cache defaults into ~/.emacs.d, which doesn't exist in this XDG
+;; setup; that made id: links unresolvable and left Org-roam writing a stray
+;; .orgids file into the notes dir. Pin it to Doom's own cache dir instead.
+(setq org-id-locations-file (expand-file-name ".org-id-locations" user-emacs-directory))
 
 (setq org-hide-emphasis-markers t)
 (setq org-log-done 'time)
