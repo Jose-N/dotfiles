@@ -56,7 +56,10 @@
 ;; into `org-roam-directory' and categorized with lowercase filetags. Tags are
 ;; case-sensitive in Org, so keep them lowercase; the agenda filter below folds
 ;; case anyway, so a stray capital still matches.
-(setq my/org-roam-agenda-tag "ticket")
+;; A note enters the Org Agenda if it carries one of these filetags: `ticket'
+;; is a note generated from a work Jira ticket, `todo' is a personal to-do
+;; (own machine, projects, misc).
+(setq my/org-roam-agenda-tags '("ticket" "todo"))
 
 ;; Load TODOs from tags-tagged roam notes into the Org Agenda (case-insensitive).
 (defun my/org-roam-filter-by-tag (tag-name)
@@ -72,7 +75,9 @@
 
 (defun my/org-roam-refresh-agenda-list ()
   (interactive)
-  (setq org-agenda-files (my/org-roam-list-notes-by-tag my/org-roam-agenda-tag)))
+  (setq org-agenda-files
+        (seq-uniq (mapcan #'my/org-roam-list-notes-by-tag
+                          my/org-roam-agenda-tags))))
 
 ;; Populate `org-agenda-files' from tagged roam notes once org-roam loads.
 (with-eval-after-load 'org-roam
@@ -102,6 +107,12 @@
         "* Summary\n\n* Draft\n%?\n\n* Publish\n- [ ] ready to publish\n"
         :if-new (file+head "%<%Y%m%d%H%M%S>-${slug}.org"
                           "#+title: ${title}\n#+filetags: blog draft\n")
+        :unnarrowed t)
+        ;; Personal to-do: same shape as a ticket note, just not born from Jira.
+        ("t" "todo" plain
+        "* TODO ${title}\nSCHEDULED: %^t\n\n* Notes\n"
+        :if-new (file+head "%<%Y%m%d%H%M%S>-${slug}.org"
+                          "#+title: ${title}\n#+filetags: todo\n")
         :unnarrowed t)))
 
 ;; Dailies: a dated journal file (in journal/ under org-roam-directory) that
